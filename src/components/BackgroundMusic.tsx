@@ -13,9 +13,10 @@ const writeMuted = (muted: boolean) => {
 };
 
 /*
- * Plays "River Flows in You" softly on loop while visitors browse.
- * Browsers block sound until the visitor interacts with the page, so playback
- * starts on the first click, tap, key press or scroll, unless they muted it before.
+ * Plays "River Flows in You" softly on loop while visitors browse, by default.
+ * It tries to start as soon as the page opens; when the browser blocks sound
+ * before any interaction, it starts on the first click, tap or key press instead.
+ * A visitor who paused it keeps it paused on later visits.
  */
 export function BackgroundMusic() {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -34,9 +35,11 @@ export function BackgroundMusic() {
 
   const play = () => {
     const el = audio.current;
-    if (!el) return;
+    if (!el) return Promise.resolve(false);
     el.volume = 0;
-    el.play().then(() => { setPlaying(true); fadeTo(el, TARGET_VOLUME); }).catch(() => setPlaying(false));
+    return el.play()
+      .then(() => { setPlaying(true); fadeTo(el, TARGET_VOLUME); return true; })
+      .catch(() => { setPlaying(false); return false; });
   };
 
   const pause = () => {
@@ -51,18 +54,26 @@ export function BackgroundMusic() {
     el.loop = true;
     el.preload = 'auto';
     audio.current = el;
+    let cancelled = false;
 
-    const events = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel'] as const;
-    const start = (event: Event) => {
+    const events = ['pointerdown', 'click', 'keydown', 'touchend', 'scroll', 'wheel'] as const;
+    const removeListeners = () => events.forEach(name => window.removeEventListener(name, start));
+    // Fallback when the browser blocked autoplay: retry on each interaction until it works.
+    function start(event: Event) {
       // The toggle button handles its own click.
       if ((event.target as Element | null)?.closest?.('.music-toggle')) return;
-      removeListeners();
-      if (!readMuted() && el.paused) play();
-    };
-    const removeListeners = () => events.forEach(name => window.removeEventListener(name, start));
-    events.forEach(name => window.addEventListener(name, start, { passive: true }));
+      if (readMuted() || !el.paused) { removeListeners(); return; }
+      play().then(ok => { if (ok) removeListeners(); });
+    }
+
+    if (!readMuted()) {
+      // Play by default as soon as the page opens; browsers that block sound
+      // without an interaction reject this, and the listeners below take over.
+      play().then(ok => { if (!ok && !cancelled) events.forEach(name => window.addEventListener(name, start, { passive: true })); });
+    }
 
     return () => {
+      cancelled = true;
       removeListeners();
       window.clearInterval(fade.current);
       el.pause();
