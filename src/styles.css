@@ -523,6 +523,14 @@ blockquote { margin: 26px 0; padding: 18px 24px; border-left: 3px solid var(--ac
 .back-to-top { position: fixed; right: 22px; bottom: 22px; z-index: 30; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: var(--shadow-strong); opacity: 0; transform: translateY(20px) scale(0.8); pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease; }
 .back-to-top.visible { opacity: 1; transform: none; pointer-events: auto; }
 .back-to-top:hover { background: var(--accent-deep); }
+.music-toggle { position: fixed; left: 22px; bottom: 22px; z-index: 30; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: var(--shadow-strong); transition: background 0.2s ease, transform 0.2s ease; }
+.music-toggle:hover { background: var(--accent-deep); transform: scale(1.05); }
+.music-bars { position: absolute; top: -4px; right: -4px; display: flex; align-items: flex-end; gap: 2px; height: 14px; padding: 2px 4px; border-radius: 8px; background: var(--ink); }
+.music-bars i { width: 2px; height: 100%; background: var(--bg); border-radius: 1px; animation: music-bar 1s ease-in-out infinite; }
+.music-bars i:nth-child(2) { animation-delay: -0.3s; }
+.music-bars i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes music-bar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+.music-bars i { transform-origin: bottom; }
 .toast { position: fixed; left: 50%; bottom: 26px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-strong); transform: translateX(-50%); animation: toast-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); overflow-wrap: anywhere; }
 
 /* ============================================================
@@ -655,10 +663,11 @@ blockquote { margin: 26px 0; padding: 18px 24px; border-left: 3px solid var(--ac
   .candle-section, .tribute-preview { padding: 70px 0; }
   .ribbon-track button { width: 120px; height: 150px; }
   .back-to-top { right: 14px; bottom: 14px; }
+  .music-toggle { left: 14px; bottom: 14px; }
 }
 
 @media print {
-  .petals, .scroll-progress, .back-to-top, .site-header, .photo-ribbon { display: none !important; }
+  .petals, .scroll-progress, .back-to-top, .music-toggle, .site-header, .photo-ribbon { display: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
 

@@ -13,6 +13,7 @@ import { CountUp } from './components/CountUp';
 import { CandleWall } from './components/CandleWall';
 import { StoryPhotos } from './components/StoryPhotos';
 import { Divider, Flower } from './components/Flower';
+import { BackgroundMusic } from './components/BackgroundMusic';
 
 type View = 'memory' | 'programme' | 'obseques' | 'prix' | 'tributes' | 'family' | 'contact';
 type NavTarget = View | 'gallery' | 'candles';
@@ -487,6 +488,7 @@ export default function App() {
         </div>
       </footer>
       <BackToTop />
+      <BackgroundMusic />
       {toast && <div className="toast" role="status"><Check size={15} /> {toast}</div>}
       <Lightbox images={galleryImages} initialIndex={galleryIndex} onClose={closeLightbox} />
     </>
