@@ -147,9 +147,10 @@ app.post('/api/memorial/candles', async (req, res) => {
     const candle = clean(candleFields, req.body);
     candle.name = candle.name.slice(0, 80); candle.message = candle.message.slice(0, 180);
     const now = new Date(); const candles = await collection('memorial_candles');
-    const result = await candles.insertOne({ ...candle, status: 'published', createdAt: now });
-    const saved = serialize(await candles.findOne({ _id: result.insertedId }));
-    res.status(201).json({ candle: saved, count: await candles.countDocuments({ status: { $ne: 'hidden' } }) });
+    const row = { ...candle, status: 'published', createdAt: now };
+    const result = await candles.insertOne(row);
+    const count = await candles.countDocuments({ status: { $ne: 'hidden' } });
+    res.status(201).json({ candle: serialize({ ...row, _id: result.insertedId }), count });
   } catch (error) { fail(res, error); }
 });
 app.delete('/api/memorial/candles/:id', requireAdmin, async (req, res) => {

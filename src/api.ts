@@ -25,15 +25,20 @@ export class ApiError extends Error {
 }
 
 /** fetch wrapper: JSON in/out, family token when available, readable French errors. */
-export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number } = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.auth) headers.Authorization = `Bearer ${session.get()}`;
+  const controller = options.timeoutMs ? new AbortController() : undefined;
+  const timer = controller ? window.setTimeout(() => controller.abort(), options.timeoutMs) : 0;
   let response: Response;
   try {
-    response = await fetch(path, { method: options.method || 'GET', headers, body: options.body !== undefined ? JSON.stringify(options.body) : undefined });
+    response = await fetch(path, { method: options.method || 'GET', headers, body: options.body !== undefined ? JSON.stringify(options.body) : undefined, signal: controller?.signal });
   } catch {
+    if (controller?.signal.aborted) throw new ApiError('Le serveur met trop de temps à répondre.', 408);
     throw new ApiError('Le serveur est injoignable. Vérifiez votre connexion ou que l’API est bien démarrée.');
+  } finally {
+    window.clearTimeout(timer);
   }
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);

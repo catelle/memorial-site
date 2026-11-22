@@ -1,6 +1,6 @@
 import { CSSProperties, FormEvent, useEffect, useState } from 'react';
-import { AlertCircle, Flame, X } from 'lucide-react';
-import { api, Candle as CandleRow, CandleSummary } from '../api';
+import { AlertCircle, Flame, Loader2, X } from 'lucide-react';
+import { api, ApiError, Candle as CandleRow, CandleSummary } from '../api';
 
 const LIT_KEY = 'memorial-candle-lit';
 const MAX_SMALL_CANDLES = 21;
@@ -16,7 +16,7 @@ export function Candle({ size = 'small', fresh = false, style, title }: { size?:
   );
 }
 
-function CandleList({ summary, onClose }: { summary: CandleSummary; onClose: () => void }) {
+function CandleList({ summary, failed, onClose }: { summary: CandleSummary | null; failed: boolean; onClose: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
@@ -28,6 +28,11 @@ function CandleList({ summary, onClose }: { summary: CandleSummary; onClose: () 
       <div className="modal candle-list" role="dialog" aria-modal="true" aria-label="Bougies allumées">
         <button type="button" className="close" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
         <label>Une flamme pour elle</label>
+        {!summary ? (
+          failed
+            ? <p className="notice notice-error"><AlertCircle size={16} /> Les bougies ne peuvent pas être chargées pour le moment. Réessayez dans un instant.</p>
+            : <p className="candle-list-loading"><Loader2 size={18} className="spin" /> Chargement des bougies…</p>
+        ) : (<>
         <h2>{summary.count} {summary.count > 1 ? 'bougies allumées' : 'bougie allumée'}</h2>
         <div className="candle-list-grid">
           {summary.candles.map((candle, i) => (
@@ -42,6 +47,7 @@ function CandleList({ summary, onClose }: { summary: CandleSummary; onClose: () 
           ))}
         </div>
         {summary.count > summary.candles.length && <p className="candle-list-more">… et {summary.count - summary.candles.length} autres flammes.</p>}
+        </>)}
       </div>
     </div>
   );
@@ -57,22 +63,41 @@ function useCandles() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => { api<CandleSummary>('/api/memorial/candles').then(setSummary).catch(() => setSummary(null)); }, []);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // The server can be slow to wake up: retry a few times before giving up.
+  useEffect(() => {
+    let cancelled = false;
+    let timer = 0;
+    const load = (attempt: number) => {
+      api<CandleSummary>('/api/memorial/candles', { timeoutMs: 20000 })
+        .then(rows => { if (!cancelled) { setSummary(rows); setLoadFailed(false); } })
+        .catch(() => {
+          if (cancelled) return;
+          if (attempt < 3) timer = window.setTimeout(() => load(attempt + 1), attempt * 2000);
+          else setLoadFailed(true);
+        });
+    };
+    load(1);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, []);
 
   const light = async (onDone: () => void) => {
     setBusy(true); setError('');
     try {
-      const { candle, count } = await api<{ candle: CandleRow; count: number }>('/api/memorial/candles', { method: 'POST', body: form });
+      const { candle, count } = await api<{ candle: CandleRow; count: number }>('/api/memorial/candles', { method: 'POST', body: form, timeoutMs: 25000 });
       setSummary(current => ({ count, candles: [candle, ...(current?.candles || [])] }));
       setFreshId(candle._id || '');
       try { localStorage.setItem(LIT_KEY, '1'); } catch { /* storage unavailable */ }
       setLit(true); setForm({ name: '', message: '' }); onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible d’allumer la bougie.');
+      setError(err instanceof ApiError && err.status === 408
+        ? 'Le serveur met trop de temps à répondre. Votre bougie a peut-être bien été allumée : actualisez la page avant de réessayer.'
+        : err instanceof Error ? err.message : 'Impossible d’allumer la bougie.');
     } finally { setBusy(false); }
   };
 
-  return { summary, lit, form, setForm, freshId, setFreshId, busy, error, light };
+  return { summary, loadFailed, lit, form, setForm, freshId, setFreshId, busy, error, light };
 }
 
 function CandleStage({ summary, freshId, onShowAll }: { summary: CandleSummary | null; freshId: string; onShowAll: () => void }) {
@@ -93,11 +118,12 @@ function CandleStage({ summary, freshId, onShowAll }: { summary: CandleSummary |
   );
 }
 
-function CountLink({ count, onClick }: { count: number; onClick: () => void }) {
-  if (count <= 0) return null;
+function CountLink({ summary, onClick }: { summary: CandleSummary | null; onClick: () => void }) {
+  const count = summary?.count ?? 0;
+  if (summary && count <= 0) return null;
   return (
     <button className="candle-count" onClick={onClick}>
-      <strong>{count}</strong> {count > 1 ? 'bougies allumées' : 'bougie allumée'} · <u>Voir toutes</u>
+      {summary ? <><strong>{count}</strong> {count > 1 ? 'bougies allumées' : 'bougie allumée'} · </> : null}<u>Voir toutes les bougies</u>
     </button>
   );
 }
@@ -106,7 +132,6 @@ export function CandleWall({ name }: { name: string }) {
   const c = useCandles();
   const [formOpen, setFormOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
-  const count = c.summary?.count ?? 0;
 
   return (
     <section className="candle-section" id="bougies">
@@ -131,14 +156,14 @@ export function CandleWall({ name }: { name: string }) {
               <button className="gold large" onClick={() => setFormOpen(true)}>
                 <Flame size={17} /> {c.lit ? 'Allumer une autre bougie' : 'Allumer une bougie'}
               </button>
-              <CountLink count={count} onClick={() => setListOpen(true)} />
+              <CountLink summary={c.summary} onClick={() => setListOpen(true)} />
             </div>
           )}
           {c.lit && c.freshId && <p className="candle-thanks">Merci. Votre flamme brille désormais avec les autres.</p>}
         </div>
         <div data-reveal><CandleStage summary={c.summary} freshId={c.freshId} onShowAll={() => setListOpen(true)} /></div>
       </div>
-      {listOpen && c.summary && <CandleList summary={c.summary} onClose={() => setListOpen(false)} />}
+      {listOpen && <CandleList summary={c.summary} failed={c.loadFailed} onClose={() => setListOpen(false)} />}
     </section>
   );
 }
@@ -168,7 +193,7 @@ export function HeroCandle({ invite }: { invite: CandleInvite | null }) {
   return (
     <div className="hero-candle">
       <CandleStage summary={c.summary} freshId={c.freshId} onShowAll={() => setListOpen(true)} />
-      <CountLink count={c.summary?.count ?? 0} onClick={() => setListOpen(true)} />
+      <CountLink summary={c.summary} onClick={() => setListOpen(true)} />
       {c.lit && c.freshId && <p className="candle-thanks">Merci. Votre flamme brille désormais avec les autres.</p>}
 
       {formOpen && (
@@ -186,7 +211,7 @@ export function HeroCandle({ invite }: { invite: CandleInvite | null }) {
           </form>
         </div>
       )}
-      {listOpen && c.summary && <CandleList summary={c.summary} onClose={() => setListOpen(false)} />}
+      {listOpen && <CandleList summary={c.summary} failed={c.loadFailed} onClose={() => setListOpen(false)} />}
     </div>
   );
 }

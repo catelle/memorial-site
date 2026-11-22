@@ -523,18 +523,6 @@ blockquote { margin: 26px 0; padding: 18px 24px; border-left: 3px solid var(--ac
 .back-to-top { position: fixed; right: 22px; bottom: 22px; z-index: 30; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: var(--shadow-strong); opacity: 0; transform: translateY(20px) scale(0.8); pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease; }
 .back-to-top.visible { opacity: 1; transform: none; pointer-events: auto; }
 .back-to-top:hover { background: var(--accent-deep); }
-/* Welcome screen: shown once per visit, its button starts the music */
-.welcome-screen { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 32px 16px; overflow-y: auto; background: radial-gradient(ellipse at 50% 30%, var(--soft), var(--bg) 70%); text-align: center; animation: fade-in 0.6s ease; transition: opacity 0.7s ease, visibility 0.7s; }
-.welcome-screen.leaving { opacity: 0; visibility: hidden; }
-.welcome-screen-inner { display: grid; justify-items: center; gap: 0; max-width: 620px; animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.welcome-screen-inner > * { grid-area: auto; justify-self: center; }
-.welcome-screen.leaving .welcome-screen-inner { transform: scale(1.03); transition: transform 0.7s ease; }
-.welcome-portrait { width: clamp(132px, 30vw, 176px); aspect-ratio: 1; margin-bottom: 22px; border-radius: 50%; padding: 5px; background: linear-gradient(135deg, var(--petal), var(--petal-heart)); box-shadow: var(--shadow-strong); }
-.welcome-portrait img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 4px solid var(--paper); }
-.welcome-screen h1 { margin-top: 10px; color: var(--heading); font-size: clamp(38px, 7vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
-.welcome-screen .epitaph { margin-top: 14px; }
-.welcome-screen button { margin-top: 30px; }
-.welcome-screen-note { margin-top: 14px; color: var(--muted); font-size: 13px; }
 .music-toggle { position: fixed; left: 22px; bottom: 22px; z-index: 30; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: var(--shadow-strong); transition: background 0.2s ease, transform 0.2s ease; }
 .music-toggle:hover { background: var(--accent-deep); transform: scale(1.05); }
 .music-bars { position: absolute; top: -4px; right: -4px; display: flex; align-items: flex-end; gap: 2px; height: 14px; padding: 2px 4px; border-radius: 8px; background: var(--ink); }
@@ -694,6 +682,7 @@ blockquote { margin: 26px 0; padding: 18px 24px; border-left: 3px solid var(--ac
 .notice-success { background: color-mix(in srgb, #3f9a5c 13%, transparent); color: #2f7a48; border: 1px solid color-mix(in srgb, #3f9a5c 30%, transparent); }
 [data-theme='dark'] .notice-success { color: #8fdca6; }
 .spin { animation: spin 1s linear infinite; }
+.candle-list-loading { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 40px 0; color: var(--muted); }
 select { width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--input-bg); color: var(--ink); font: inherit; }
 
 /* ============================================================
