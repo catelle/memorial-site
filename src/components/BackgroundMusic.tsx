@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Music, Pause } from 'lucide-react';
 
-const SRC = '/audio/river-flows-in-you.mp3';
+const SRC = '/audio/musique-hommage.mp3';
 const STORAGE_KEY = 'memorial-music-muted';
 const TARGET_VOLUME = 0.35;
 
@@ -13,7 +13,7 @@ const writeMuted = (muted: boolean) => {
 };
 
 /*
- * Plays "River Flows in You" softly on loop while visitors browse, by default.
+ * Plays the memorial music softly on loop while visitors browse, by default.
  * It tries to start as soon as the page opens; when the browser blocks sound
  * before any interaction, it starts on the first click, tap or key press instead.
  * A visitor who paused it keeps it paused on later visits.
@@ -91,7 +91,7 @@ export function BackgroundMusic() {
       className={`music-toggle${playing ? ' playing' : ''}`}
       onClick={toggle}
       aria-label={playing ? 'Mettre la musique en pause' : 'Jouer la musique'}
-      title={playing ? 'Musique : River Flows in You — pause' : 'Jouer la musique'}
+      title={playing ? 'Mettre la musique en pause' : 'Jouer la musique'}
     >
       {playing ? <Pause size={17} /> : <Music size={17} />}
       {playing && <span className="music-bars" aria-hidden="true"><i /><i /><i /></span>}
