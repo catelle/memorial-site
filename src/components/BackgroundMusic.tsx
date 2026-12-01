@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Music, Pause } from 'lucide-react';
 
-const SRC = '/audio/musique-hommage.mp3';
+const SRC = '/audio/on-t-attendait-a-la-maison.mp3';
 const STORAGE_KEY = 'memorial-music-muted';
 const TARGET_VOLUME = 0.35;
 
