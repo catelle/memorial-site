@@ -1,4 +1,5 @@
 import { CSSProperties, FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, Flame, Loader2, X } from 'lucide-react';
 import { api, ApiError, Candle as CandleRow, CandleSummary } from '../api';
 
@@ -23,7 +24,8 @@ function CandleList({ summary, failed, onClose }: { summary: CandleSummary | nul
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [onClose]);
-  return (
+  // Rendered on <body>: an animated (transformed) parent would otherwise trap this fixed window inside it.
+  return createPortal(
     <div className="modal-backdrop candle-list-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="modal candle-list" role="dialog" aria-modal="true" aria-label="Bougies allumées">
         <button type="button" className="close" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
@@ -49,7 +51,8 @@ function CandleList({ summary, failed, onClose }: { summary: CandleSummary | nul
         {summary.count > summary.candles.length && <p className="candle-list-more">… et {summary.count - summary.candles.length} autres flammes.</p>}
         </>)}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -196,7 +199,7 @@ export function HeroCandle({ invite }: { invite: CandleInvite | null }) {
       <CountLink summary={c.summary} onClick={() => setListOpen(true)} />
       {c.lit && c.freshId && <p className="candle-thanks">Merci. Votre flamme brille désormais avec les autres.</p>}
 
-      {formOpen && (
+      {formOpen && createPortal(
         <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setFormOpen(false); }}>
           <form className="modal" onSubmit={e => { e.preventDefault(); c.light(() => setFormOpen(false)); }}>
             <button type="button" className="close" onClick={() => setFormOpen(false)} aria-label="Fermer"><X size={18} /></button>
@@ -209,7 +212,8 @@ export function HeroCandle({ invite }: { invite: CandleInvite | null }) {
             <button className="gold" type="submit" disabled={c.busy}><Flame size={16} /> {c.busy ? 'Allumage…' : 'Allumer ma bougie'}</button>
             {fromTribute && <button className="paper" type="button" onClick={() => setFormOpen(false)}>Plus tard</button>}
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
       {listOpen && <CandleList summary={c.summary} failed={c.loadFailed} onClose={() => setListOpen(false)} />}
     </div>
